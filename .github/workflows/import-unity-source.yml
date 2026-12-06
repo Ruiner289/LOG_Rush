@@ -1,0 +1,52 @@
+name: Import Unity source once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-unity-source.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Wait for verified Unity source package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset_id=''
+          for attempt in $(seq 1 180); do
+            asset_id=$(gh api repos/Ruiner289/LOG_Rush/releases/471252427/assets --jq '.[] | select(.name == "LOG_Rush_UnityProject_v0.1.18.zip" and .state == "uploaded") | .id' || true)
+            if [ -n "$asset_id" ]; then break; fi
+            sleep 5
+          done
+          test -n "$asset_id"
+          gh api -H 'Accept: application/octet-stream' "repos/Ruiner289/LOG_Rush/releases/assets/$asset_id" > "$RUNNER_TEMP/unity-source.zip"
+          echo 'd2a9b2b3296d46bb6e5f5d8e044170f1680b9cfdd2c52cdb819186fdfebd5a9f  '"$RUNNER_TEMP/unity-source.zip" | sha256sum --check --strict
+      - name: Extract source and commit to Code
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import os, zipfile
+          with zipfile.ZipFile(Path(os.environ['RUNNER_TEMP'])/'unity-source.zip') as z:
+              entries=z.infolist()
+              assert len(entries)==1185, 'Unexpected source package contents'
+              for entry in entries:
+                  p=PurePosixPath(entry.filename)
+                  assert not p.is_absolute() and '..' not in p.parts
+                  assert p.parts[0] in ['Assets','Packages','ProjectSettings','README.md','.gitignore']
+              assert z.testzip() is None
+              z.extractall('.')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Assets Packages ProjectSettings README.md .gitignore
+          git rm .github/workflows/import-unity-source.yml
+          git commit -m 'Import Unity source for standard and Vampire Tooth v0.1.18'
+          git push origin HEAD:main
