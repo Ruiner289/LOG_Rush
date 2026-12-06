@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -14,10 +14,12 @@ namespace LogRush {
     }
     public sealed partial class OriginalLab {
         BossAnalyticsConfig analyticsConfig;BossAnalyticsReplay analyticsReplay,analyticsLegacyReplay;
-        bool analyticsReady,analyticsStarting;double analyticsRetryAt,analyticsPumpAt;
+        bool analyticsReady,analyticsStarting,analyticsDisposed;double analyticsRetryAt,analyticsPumpAt;
         string lastAnalyticsAttempt;int lastAnalyticsSequence;
         bool AnalyticsAvailable=>analyticsConfig!=null&&analyticsConfig.schemaReady&&(!Application.isEditor||analyticsConfig.allowEditor);
+        void CloseBossAnalyticsReaders(){analyticsReplay?.Dispose();analyticsLegacyReplay?.Dispose();analyticsReplay=analyticsLegacyReplay=null;}
         void InitBossAnalytics(string folder){
+            CloseBossAnalyticsReaders();analyticsDisposed=false;
             if(BossAnalyticsSmoke.Requested)return;
             var asset=Resources.Load<TextAsset>("BossArena/AnalyticsConfig");if(asset==null)return;analyticsConfig=JsonUtility.FromJson<BossAnalyticsConfig>(asset.text);
             if(!AnalyticsAvailable)return;
@@ -30,13 +32,14 @@ namespace LogRush {
             _=StartBossAnalytics();
         }
         async Task StartBossAnalytics(){
-            if(!AnalyticsAvailable||analyticsStarting||analyticsReady)return;analyticsStarting=true;
+            if(analyticsDisposed||!AnalyticsAvailable||analyticsStarting||analyticsReady)return;analyticsStarting=true;
             try {
                 if(Application.cloudProjectId!=analyticsConfig.projectId)throw new InvalidOperationException("Analytics cloud project does not match the configured encounter project.");
                 if(UnityServices.State!=ServicesInitializationState.Initialized){
                     EndUserConsent.SetConsentState(new ConsentState{AnalyticsIntent=ConsentStatus.Denied,AdsIntent=ConsentStatus.Denied});
                     await UnityServices.InitializeAsync(new InitializationOptions().SetEnvironmentName(BossDevelopmentTools?analyticsConfig.testEnvironment:analyticsConfig.releaseEnvironment));
                 }
+                if(analyticsDisposed||this==null)return;
                 EndUserConsent.SetConsentState(new ConsentState{AnalyticsIntent=ConsentStatus.Granted,AdsIntent=ConsentStatus.Denied});
                 analyticsReady=EndUserConsent.GetConsentState().AnalyticsIntent==ConsentStatus.Granted;
                 PumpBossAnalytics();
@@ -56,7 +59,7 @@ namespace LogRush {
             }return true;
         }
         void PumpBossAnalytics(){
-            if(!analyticsReady||analyticsReplay==null)return;
+            if(analyticsDisposed||!analyticsReady||analyticsReplay==null)return;
             TelemetrySafe(()=>{int count=0;foreach(var replay in new[]{analyticsLegacyReplay,analyticsReplay}){if(replay==null)continue;for(int i=0;i<10;i++){int n=replay.Pump(r=>QueueAnalyticsRecord(r),100);count+=n;if(n==0)break;}}if(count>0)AnalyticsService.Instance.Flush();});
         }
         void TickBossAnalytics(){

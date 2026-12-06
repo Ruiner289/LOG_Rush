@@ -15,7 +15,7 @@ namespace LogRush.Editor {
         static DemoBuild(){EditorApplication.delayCall+=CheckRequest;}
         static string Root=>Path.GetFullPath(Path.Combine(Application.dataPath,".."));
         static void CheckRequest(){string flag=Path.Combine(Root,".build-request");if(!File.Exists(flag))return;if(EditorApplication.isCompiling||EditorApplication.isUpdating||EditorApplication.isPlayingOrWillChangePlaymode){EditorApplication.delayCall+=CheckRequest;return;}string channel=File.ReadAllText(flag).Trim();File.Delete(flag);try{if(channel=="release-variants")BuildReleaseVariantsWindows();else if(channel=="vampire")BuildVampireWindows();else if(channel=="release")BuildReleaseWindows();else if(channel=="both")BuildSeparatedWindows();else BuildWindows();}catch(Exception e){File.WriteAllText(Path.Combine(Root,"BuildResult.txt"),e.ToString());Debug.LogException(e);}}
-        public const string ReleaseVersion="0.1.18";
+        public const string ReleaseVersion="0.1.19";
         [Serializable] sealed class BuildManifest {public string version,channel,builtAtUtc,compression,variant,accessory;public bool development;}
         static void EnsureUniversalPipeline(){
             const string folder="Assets/Settings",path=folder+"/LOG_UniversalPipeline.asset",rendererPath=folder+"/LOG_UniversalRenderer.asset";

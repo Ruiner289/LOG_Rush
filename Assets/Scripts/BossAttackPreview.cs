@@ -19,7 +19,7 @@ namespace LogRush {
         readonly Mesh canvasMesh=new Mesh{name="Continuous boss atlas canvas"};
         readonly Vector2[] canvasUV=new Vector2[4];
         Material canvasMaterial;float canvasLeft,canvasTop,canvasRight,canvasBottom;
-        readonly Dictionary<string,Texture2D> cache=new Dictionary<string,Texture2D>();readonly Dictionary<int,Texture2D[]> prepared=new Dictionary<int,Texture2D[]>();readonly BossPreviewCatalog catalog;readonly BossPhaseCatalog phaseCatalog;Texture2D[] pages;BossPreviewClip clip;int startTick;
+        readonly Dictionary<string,Texture2D> cache=new Dictionary<string,Texture2D>();readonly Dictionary<int,Texture2D[]> prepared=new Dictionary<int,Texture2D[]>();readonly BossPreviewCatalog catalog;readonly BossPhaseCatalog phaseCatalog;Texture2D[] pages;BossPreviewClip clip;int startTick;bool disposed;
         public BossAttackPreview(string catalogPath="BossArena/Attacks/Catalog",bool phaseVariants=true){catalog=JsonUtility.FromJson<BossPreviewCatalog>(Resources.Load<TextAsset>(catalogPath).text);phaseCatalog=phaseVariants?JsonUtility.FromJson<BossPhaseCatalog>(Resources.Load<TextAsset>("BossArena/Attacks/PhaseCatalog").text):new BossPhaseCatalog{variants=new BossPhaseVariant[0]};var shader=Resources.Load<Shader>("BossArena/ContinuousAtlas");if(shader==null)throw new InvalidOperationException("Missing continuous boss atlas shader");canvasMaterial=new Material(shader);canvasMesh.MarkDynamic();}
         public IEnumerator Preload(bool kog,Func<bool> keepLoading){return PreloadIndices(kog?new[]{4,5,6,7}:new[]{0,1,2,3},keepLoading);}
         public IEnumerator PreloadSingle(Func<bool> keepLoading){return PreloadIndices(new[]{0},keepLoading);}
@@ -32,12 +32,12 @@ namespace LogRush {
             // completed texture stays owned by this view and Dispose can release it.
             const int batchSize=4;
             for(int offset=0;offset<paths.Count;offset+=batchSize){
-                if(!keepLoading())yield break;int count=Math.Min(batchSize,paths.Count-offset);var requests=new ResourceRequest[count];
+                if(disposed||!keepLoading())yield break;int count=Math.Min(batchSize,paths.Count-offset);var requests=new ResourceRequest[count];
                 for(int i=0;i<count;i++)requests[i]=Resources.LoadAsync<Texture2D>(paths[offset+i]);
-                for(int i=0;i<count;i++){var request=requests[i];if(!request.isDone)yield return request;var texture=request.asset as Texture2D;if(texture==null)throw new InvalidOperationException("Missing boss page "+paths[offset+i]);cache[paths[offset+i]]=texture;}
+                for(int i=0;i<count;i++){var request=requests[i];if(!request.isDone)yield return request;var texture=request.asset as Texture2D;if(texture==null)throw new InvalidOperationException("Missing boss page "+paths[offset+i]);if(disposed){Resources.UnloadAsset(texture);}else cache[paths[offset+i]]=texture;}
                 yield return null;
             }
-            if(!keepLoading())yield break;
+            if(disposed||!keepLoading())yield break;
             foreach(var source in sources){var textures=new Texture2D[source.pages.Length];for(int i=0;i<textures.Length;i++)textures[i]=cache[source.pages[i]];prepared[source.id]=textures;}
         }
         public void Select(int index,int tick,int phase=1){var source=catalog.clips[index];foreach(var variant in phaseCatalog.variants)if(variant.index==index&&variant.phase==phase){source=variant.clip;break;}Texture2D[] textures;if(!prepared.TryGetValue(source.id,out textures))throw new InvalidOperationException("Boss clip is not prepared "+source.id);Reset();clip=source;pages=textures;startTick=tick;
@@ -67,7 +67,7 @@ namespace LogRush {
         }
         public void Advance(){if(clip!=null)startTick--;}
         public void Reset(){pages=null;clip=null;}
-        public void Dispose(){Reset();foreach(var texture in cache.Values)if(texture!=null)Resources.UnloadAsset(texture);cache.Clear();prepared.Clear();UnityEngine.Object.Destroy(canvasMesh);if(canvasMaterial!=null)UnityEngine.Object.Destroy(canvasMaterial);}
+        public void Dispose(){if(disposed)return;disposed=true;Reset();foreach(var texture in cache.Values)if(texture!=null)Resources.UnloadAsset(texture);cache.Clear();prepared.Clear();UnityEngine.Object.Destroy(canvasMesh);if(canvasMaterial!=null)UnityEngine.Object.Destroy(canvasMaterial);}
     }
 }
 

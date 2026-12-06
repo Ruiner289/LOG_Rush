@@ -25,12 +25,12 @@ namespace LogRush {
             var clip=bossRageBurstClip;
             if(clip!=null&&bossDetachedAudio!=null){DuckBossMusic(.6f);bossDetachedAudio.PlayOneShot(clip,CombatAudioBalance.PlayerGain("boost"));}
         }
-        RenderTexture BossRageRT(int depth){var rt=new RenderTexture(Screen.width,Screen.height,depth,RenderTextureFormat.ARGB32){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};rt.Create();var old=RenderTexture.active;RenderTexture.active=rt;GL.Clear(true,true,Color.clear);RenderTexture.active=old;return rt;}
+        RenderTexture BossRageRT(int depth){var rt=new RenderTexture(Screen.width,Screen.height,depth,RenderTextureFormat.ARGB32){name="Boss rage surface",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};rt.Create();var old=RenderTexture.active;RenderTexture.active=rt;GL.Clear(true,true,Color.clear);RenderTexture.active=old;return rt;}
         void EnsureBossRageView(){
             if(bossRagePose!=null&&bossRagePose.width==Screen.width&&bossRagePose.height==Screen.height)return;
             DisposeBossRageView();bossRageCameraX=character.CameraX;bossRageCameraY=character.CameraY;bossRagePose=BossRageRT(24);bossRageTrail=BossRageRT(0);bossRageSpare=BossRageRT(0);bossRageBlurA=BossRageRT(0);bossRageBlurB=BossRageRT(0);
             bossRageStep=new Material(Resources.Load<Shader>("Character/BoostTrailStep"));bossRageBlur=new Material(Resources.Load<Shader>("Character/BoostGlowBlur"));bossRageComposite=new Material(Resources.Load<Shader>("Character/BoostComposite"));
-            bossRageQuad=new Mesh{vertices=new[]{new Vector3(0,0),new Vector3(Screen.width,0),new Vector3(Screen.width,Screen.height),new Vector3(0,Screen.height)},uv=new[]{new Vector2(0,1),new Vector2(1,1),new Vector2(1,0),new Vector2(0,0)},triangles=new[]{0,1,2,0,2,3}};
+            bossRageQuad=new Mesh{name="Boss rage quad",vertices=new[]{new Vector3(0,0),new Vector3(Screen.width,0),new Vector3(Screen.width,Screen.height),new Vector3(0,Screen.height)},uv=new[]{new Vector2(0,1),new Vector2(1,1),new Vector2(1,0),new Vector2(0,0)},triangles=new[]{0,1,2,0,2,3}};
         }
         void DrawBossRageBody(){
             var b=battle.BossTarget;bool active=b!=null&&b.RageActive&&!b.Dead&&!battle.PlayerDead;

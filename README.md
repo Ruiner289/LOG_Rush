@@ -6,8 +6,8 @@
 
 [Releases](https://github.com/Ruiner289/LOG_Rush/releases)에서 원하는 ZIP을 다운로드하세요.
 
-- [v0.1.18 일반판](https://github.com/Ruiner289/LOG_Rush/releases/tag/v0.1.18): 장신구 없음.
-- [v0.1.18-vampire 뱀파이어 투쓰판](https://github.com/Ruiner289/LOG_Rush/releases/tag/v0.1.18-vampire): 원본 회복 장신구 기본 장착.
+- [v0.1.19 일반판](https://github.com/Ruiner289/LOG_Rush/releases/tag/v0.1.19): 장신구 없음.
+- [v0.1.19-vampire 뱀파이어 투쓰판](https://github.com/Ruiner289/LOG_Rush/releases/tag/v0.1.19-vampire): 원본 회복 장신구 기본 장착.
 
 ZIP 전체를 압축 해제하고 폴더 안의 실행 파일을 실행하세요. 데이터 폴더와 DLL 파일이 함께 필요합니다. D로 입장/부활, Esc로 일시정지합니다.
 
@@ -34,6 +34,11 @@ Unity 메뉴 `LOG Rush`에서 다음 항목을 사용합니다.
 
 플레이 시간, 재도전, 기술 사용, 보스 공격 대응 등의 게임 플레이 기록은 Unity Analytics로 자동 전송됩니다. 일반판과 뱀투판은 로컬 기록과 클라이언트 버전이 구분됩니다.
 
-## v0.1.18
+## v0.1.19
 
-주인공과 절므니의 기술별 효과음 밸런스를 조절하고, 같은 효과음의 반복 중첩 음량을 조절했습니다. 시전 경고음과 기존 효과음 타이밍을 유지합니다.
+- 종료 및 씬 전환 시 보스 렌더러와 레이지 리소스 정리를 보완했습니다.
+- 플레이 기록 전송 시 과거 파일을 반복해서 읽던 방식을 개선했습니다.
+- 보스전에서 숨겨진 데미지·가드 표시 객체 생성을 줄였습니다.
+- 실제 Unity 리소스 생성·해제 30회, 기존 기록·전송 검사와 추가 스트리밍 검사를 통과했습니다.
+
+에디터의 `LOG Rush/Verify Memory Lifecycle` 메뉴로 접근맵에서 리소스 반복 해제를 검사할 수 있습니다. 장시간 전체 전투 메모리 검증과는 별개입니다.

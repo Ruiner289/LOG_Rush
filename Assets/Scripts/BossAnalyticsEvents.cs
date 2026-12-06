@@ -49,19 +49,28 @@ namespace LogRush {
     }
     // Cursor means handed to the SDK, not confirmed by the remote server.
     // The SDK owns offline retry; record ID/type/sequence/skill support deduplication.
-    public sealed class BossAnalyticsReplay {
-        readonly string journal,cursorPath;readonly Func<string,BossPlayRecord> decode;long position;
+    public sealed class BossAnalyticsReplay : IDisposable {
+        readonly string journal,cursorPath;readonly Func<string,BossPlayRecord> decode;long position,readerLines;
+        StreamReader reader;string retryLine;readonly System.Text.StringBuilder partial=new System.Text.StringBuilder();bool disposed;
         public long Position=>position;
+        public long LinesRead{get;private set;}
         public BossAnalyticsReplay(string folder,Func<string,BossPlayRecord> decode,string cursorName="analytics-cursor.txt"){this.decode=decode;journal=Path.Combine(folder,"events.jsonl");cursorPath=Path.Combine(folder,cursorName);long n;if(File.Exists(cursorPath)&&long.TryParse(File.ReadAllText(cursorPath),out n)&&n>=0)position=n;}
-        public void SkipExisting(){position=0;if(File.Exists(journal))foreach(var line in File.ReadLines(journal))position++;Save();}
+        bool Open(){if(disposed)return false;if(reader!=null)return true;if(!File.Exists(journal))return false;reader=new StreamReader(new FileStream(journal,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete),System.Text.Encoding.UTF8,true,16384);readerLines=0;return true;}
+        // Retain only one partial/rejected record. A newline commits a journal row;
+        // an unfinished append must not advance the durable cursor or be discarded.
+        string ReadLine(){int c;while((c=reader.Read())>=0){if(c==10){int count=partial.Length;if(count>0&&partial[count-1]=='\r')count--;string line=partial.ToString(0,count);partial.Clear();readerLines++;LinesRead++;return line;}partial.Append((char)c);}return null;}
+        public void SkipExisting(){if(disposed)return;reader?.Dispose();reader=null;retryLine=null;partial.Clear();position=0;if(Open())while(ReadLine()!=null)position++;Save();}
         public int Pump(Func<BossPlayRecord,bool> enqueue,int limit=10){
-            if(!File.Exists(journal))return 0;long lineNo=0;int sent=0;
-            foreach(var line in File.ReadLines(journal)){if(lineNo++<position)continue;if(sent>=limit)break;
-                BossPlayRecord record=null;try{record=decode(line);}catch{}
+            if(limit<=0||!Open())return 0;
+            while(readerLines<position)if(ReadLine()==null)return 0;
+            long before=position;int sent=0;
+            try{while(sent<limit){if(retryLine==null)retryLine=ReadLine();if(retryLine==null)break;
+                BossPlayRecord record=null;try{record=decode(retryLine);}catch{}
                 if(record!=null&&!string.IsNullOrEmpty(record.id)){if(!enqueue(record))break;sent++;}
-                position=lineNo;Save();
-            }return sent;
+                position++;retryLine=null;
+            }}finally{if(position!=before)Save();}return sent;
         }
+        public void Dispose(){if(disposed)return;disposed=true;reader?.Dispose();reader=null;retryLine=null;partial.Clear();}
         void Save(){string temp=cursorPath+".tmp";File.WriteAllText(temp,position.ToString(System.Globalization.CultureInfo.InvariantCulture));if(File.Exists(cursorPath))File.Replace(temp,cursorPath,cursorPath+".bak");else File.Move(temp,cursorPath);}
     }
 }

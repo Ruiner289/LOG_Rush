@@ -97,7 +97,7 @@ namespace LogRush {
             if(bossArena&&BossCombatRunning)TickBossRanged();
             if(bossArena&&BossCombatRunning){ObserveBossTacticsStep();RecordBossResponseFrame();}
             character.CaptureBoostFrame(battle);
-            foreach(var evt in battle.Events){if(evt.Kind=="cancel-link")message="강제 연계 "+battle.Player.Cancels.LinkSourceState+" → "+battle.Player.Cancels.LinkTarget+" / 기력 소모 "+evt.Damage.ToString("0.##")+" / L 재준비";if(evt.Sound!=null)PlayCombatSound(evt.Sound);if(bossArena&&(evt.Kind=="enemy-hit"||evt.Kind=="player-hit"||evt.Kind=="guard"))DuckBossMusic();if(evt.Kind=="enemy-hit"||evt.Kind=="player-hit"||evt.Kind=="guard")popups.Add(new BattlePopup{X=evt.X,Y=evt.Y,Text=evt.Kind=="guard"?"가드":evt.Damage.ToString("0.0")+(evt.Critical?"!":""),Enemy=evt.Kind=="enemy-hit"});}
+            foreach(var evt in battle.Events){if(evt.Kind=="cancel-link")message="강제 연계 "+battle.Player.Cancels.LinkSourceState+" → "+battle.Player.Cancels.LinkTarget+" / 기력 소모 "+evt.Damage.ToString("0.##")+" / L 재준비";if(evt.Sound!=null)PlayCombatSound(evt.Sound);if(bossArena&&(evt.Kind=="enemy-hit"||evt.Kind=="player-hit"||evt.Kind=="guard"))DuckBossMusic();if(!bossArena&&(evt.Kind=="enemy-hit"||evt.Kind=="player-hit"||evt.Kind=="guard"))popups.Add(new BattlePopup{X=evt.X,Y=evt.Y,Text=evt.Kind=="guard"?"가드":evt.Damage.ToString("0.0")+(evt.Critical?"!":""),Enemy=evt.Kind=="enemy-hit"});}
             foreach(var popup in popups)popup.Age++;popups.RemoveAll(p=>p.Age>45);
         }
         OriginalMotor DisplayMotor=>animationLab&&PhysicalPreview?previewController.Motor:motor;
@@ -114,7 +114,7 @@ namespace LogRush {
             report.passed=report.pipeline.EndsWith("UniversalRenderPipelineAsset")&&report.shaderSupported&&report.visiblePixels>1000&&report.redPixels>500&&report.magentaPixels<10&&report.missingShapes==0&&report.flashColorSamples>=40&&report.flashColorFailures==0;
             return report;
         }
-        void OnDestroy(){DisposeBossRageView();CloseBossRecords("application_destroyed");bossPreview?.Dispose();character?.Dispose();}
+        void OnDestroy(){StopAllCoroutines();CloseBossRecords("application_destroyed");CloseBossAnalyticsReaders();analyticsDisposed=true;bossArena=false;ReleaseBossAssets();character?.Dispose();}
         void ResetPreview(){previewController.Reset();animationTick=previewRest=0;character.Player.Reset();}
         bool PhysicalPreview=>animationState==30||animationState==31||animationState==40||animationState==60||animationState==70||animationState==71||animationState==80||animationState==150;
         void AnimateStep(){character?.Hud.Tick();animationTick++;
