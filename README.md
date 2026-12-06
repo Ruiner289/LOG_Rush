@@ -1,14 +1,39 @@
 # LOG Rush
 
-절므니 보스전 Windows 64비트 배포판입니다.
+절므니 보스전 Unity 프로젝트와 Windows 64비트 실행판입니다.
 
-## 다운로드
+## 실행판 다운로드
 
-[Releases](https://github.com/Ruiner289/LOG_Rush/releases)에서 원하는 버전의 ZIP 파일을 다운로드하세요.
+[Releases](https://github.com/Ruiner289/LOG_Rush/releases)에서 원하는 ZIP을 다운로드하세요.
 
-- **일반판**: 장신구 없이 플레이합니다.
-- **뱀파이어 투쓰판**: 원본 방식의 체력 회복 장신구를 기본 장착합니다.
+- [v0.1.18 일반판](https://github.com/Ruiner289/LOG_Rush/releases/tag/v0.1.18): 장신구 없음.
+- [v0.1.18-vampire 뱀파이어 투쓰판](https://github.com/Ruiner289/LOG_Rush/releases/tag/v0.1.18-vampire): 원본 회복 장신구 기본 장착.
 
-ZIP 전체를 압축 해제한 다음 폴더 안의 게임 실행 파일을 실행하세요. 실행 파일과 함께 제공되는 데이터 폴더 및 DLL 파일이 모두 필요합니다.
+ZIP 전체를 압축 해제하고 폴더 안의 실행 파일을 실행하세요. 데이터 폴더와 DLL 파일이 함께 필요합니다. D로 입장/부활, Esc로 일시정지합니다.
 
-플레이 시간, 재도전, 기술 사용 및 보스 공격 대응 등 게임 플레이 기록은 Unity Analytics로 자동 전송됩니다.
+## Unity 프로젝트
+
+- Unity **6000.6.9f1**
+- `Assets`: 코드, 스프라이트, 사운드, 폰트, 씬 및 리소스.
+- `Packages`: 패키지 목록 및 잠금 파일.
+- `ProjectSettings`: Unity 프로젝트 설정.
+
+저장소를 내려받고 Unity Hub의 프로젝트 추가에서 저장소 폴더를 선택하세요. 필요한 패키지와 Library는 Unity가 생성합니다. 기본 씬은 `Assets/Scenes/Demo.unity`입니다.
+
+## 두 버전 빌드
+
+Unity 메뉴 `LOG Rush`에서 다음 항목을 사용합니다.
+
+- `Build Windows Release`: 일반판.
+- `Build Vampire Tooth Release`: 뱀파이어 투쓰판.
+- `Build Both Release Variants`: 두 실행판을 순서대로 빌드.
+
+두 실행판은 하나의 프로젝트를 공유합니다. `BossArena/LoadoutProfile` 리소스가 장신구를 선택하며, 뱀투 빌드는 빌드 중에만 프로필을 변경하고 원래 설정으로 복원합니다. 빌드 결과는 프로젝트 폴더 옆 `LOG_Rush_Release/v버전/`에 각각 생성됩니다.
+
+## 플레이 기록
+
+플레이 시간, 재도전, 기술 사용, 보스 공격 대응 등의 게임 플레이 기록은 Unity Analytics로 자동 전송됩니다. 일반판과 뱀투판은 로컬 기록과 클라이언트 버전이 구분됩니다.
+
+## v0.1.18
+
+주인공과 절므니의 기술별 효과음 밸런스를 조절하고, 같은 효과음의 반복 중첩 음량을 조절했습니다. 시전 경고음과 기존 효과음 타이밍을 유지합니다.

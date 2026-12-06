@@ -1,0 +1,11 @@
+{"abilities":[
+{"action":0,"label":"근접","maximum":1,"cooldownSeconds":0.8,"rechargeSeconds":0.8},
+{"action":1,"label":"마공2 레이저","maximum":2,"cooldownSeconds":4,"rechargeSeconds":12},
+{"action":2,"label":"마공3 기둥","maximum":2,"cooldownSeconds":3.5,"rechargeSeconds":10},
+{"action":3,"label":"마공1 두 패턴 공유","maximum":3,"cooldownSeconds":2.2,"rechargeSeconds":6},
+{"action":4,"label":"백스텝","maximum":1,"cooldownSeconds":3.5,"rechargeSeconds":3.5},
+{"action":5,"label":"대형 구체","maximum":1,"cooldownSeconds":20,"rechargeSeconds":20},
+{"action":6,"label":"내려찍기 기둥","maximum":3,"cooldownSeconds":5,"rechargeSeconds":12},
+{"action":7,"label":"돌진 슬래시","maximum":1,"cooldownSeconds":7,"rechargeSeconds":7}
+]}
+

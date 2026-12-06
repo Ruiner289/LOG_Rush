@@ -1,0 +1,8 @@
+﻿{
+  "projectId": "834967bd-df5e-4088-a9d6-1d2929b57bf4",
+  "testEnvironment": "development",
+  "releaseEnvironment": "production",
+  "schemaReady": true,
+  "responsesSchemaReady": true,
+  "allowEditor": false
+}

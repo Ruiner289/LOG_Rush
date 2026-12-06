@@ -1,0 +1,36 @@
+﻿using System;using System.Collections.Generic;using System.Linq;
+namespace LogRush.Original {
+ [Serializable] public sealed class ContactReport {public bool passed;public int assertions;public string[] checks;public string scope;}
+ public static class ContactChecks {
+  public static ContactReport Run(OriginalBattle w){int n=0;var names=new List<string>();Action<bool,string> check=(ok,name)=>{n++;if(!ok)throw new InvalidOperationException("Contact: "+name);names.Add(name);};var p=w.Player;var m=p.Motor;var f=w.HitFeedback;bool originalSet7=w.Stats.HitFeedbackSet7;double crit=w.Stats.Critical;w.Stats.Critical=0;var rng=w.HitFeedbackRandom01;
+   Action reset=()=>{w.Stats.HitFeedbackSet7=originalSet7;w.Reset();w.ClearEnemies();w.EnemyPassive=true;f.Boosted=f.Set7=f.HealOnChange=f.WeaponRw8=false;f.CheatNumber=0;w.HitFeedbackRandom01=()=>.5;w.PowerGauge=10;m.Combat=0;};
+   Action<double[]> spawn=xs=>{w.SpawnGroup(xs);foreach(var a in w.Enemies){a.Model.State=20;a.Model.Recover=-1;a.Model.HP=a.Model.MaxHP=1000;a.Display.SetState(20);}};
+   Action hit=()=>{for(int i=0;i<50;i++){w.Step(0,false,false,i==0);if(w.Events.Any(e=>e.Kind=="enemy-hit"))return;}throw new InvalidOperationException("source strike fixture missed");};
+   foreach(int frame in new[]{25,26,35}){reset();spawn(new[]{205.0});m.Frame=30;m.Action=true;m.CrouchFrame=frame-1;m.CrouchTicks=1;w.Step(0,false,false,false,false,true);check(m.CrouchFrame==frame,"real stance clock reaches boundary "+frame);check(frame==25?m.X==200&&w.Enemy.X==205:m.X<200&&w.Enemy.X>205,"body pass/separation follows original boundary "+frame);}
+   foreach(int dir in new[]{-1,1}){reset();spawn(new[]{200.0+dir*45});m.Facing=dir;double hp=w.HP;for(int i=0;i<25;i++)w.Step(dir,false,false,false,false,true);check(dir>0?m.X>w.Enemy.X:m.X<w.Enemy.X,"real roll traverses native enemy body facing "+dir);check(w.PlayerInvulnerable==0&&w.HP==hp,"body pass does not add invulnerability facing "+dir);}
+   reset();spawn(new[]{235.0,255.0});for(int i=0;i<25;i++)w.Step(1,false,false,false,false,true);check(m.X>w.Enemies[1].Model.X&&w.Enemies[0].Model.X==235&&w.Enemies[1].Model.X==255,"roll passes both enemies without pushing them aside");
+   reset();spawn(new[]{205.0});w.Step(0,false,false,false,false,true);check(m.CrouchFrame==35&&m.X<200,"fresh stationary crouch keeps original body separation");
+   reset();spawn(new[]{245.0});m.Frame=30;m.Action=true;m.CrouchFrame=1;m.CrouchTicks=1;w.Enemy.State=60;w.Enemy.Facing=1;w.EnemyDisplay.SetState(60);w.EnemyDisplay.Root.Named("A1").Go(29);double initialHP=w.HP;w.Step(0,false,false,false,false,true);check(w.HP<initialHP&&w.Events.Any(e=>e.Kind=="player-hit"),"actual enemy strike still damages vulnerable rolling pose");
+   reset();spawn(new[]{245.0});hit();check(w.Events.Count(e=>e.Kind=="enemy-hit")==1&&f.LastChanges==1&&w.PowerGauge==11.75,"real native sword hit restores one source feedback grant");
+   double power=w.PowerGauge;w.Step(0,false,false,false);check(w.PowerGauge==power&&f.LastChanges==0,"held attack frame does not grant power again without bar change");
+   reset();spawn(new[]{240.0,250.0});w.Enemies[1].Model.HP=800;hit();check(w.Events.Count(e=>e.Kind=="enemy-hit")==2&&f.LastChanges==1&&w.PowerGauge==11.75,"same-tick multi-enemy hit yields one mob-channel grant");
+   check(f.MobRatio==w.Enemies[1].Model.HP/w.Enemies[1].Model.MaxHP&&f.MobRatio!=w.Enemy.HP/w.Enemy.MaxHP,"last hit bar survives nearest-target selection");
+   power=w.PowerGauge;w.SelectNearest();w.Step(0,false,false,false);check(w.PowerGauge==power,"target selection alone does not change the source bar channel");
+   reset();f.MobRatio=.8;w.Step(0,false,false,false);power=w.PowerGauge;f.MobRatio=.8;w.Step(0,false,false,false);check(w.PowerGauge==power,"equal normalized bars from different targets do not grant again");
+   f.MobRatio=.7;f.MobRatio=.6;f.MobRatio=.5;w.Step(0,false,false,false);check(w.PowerGauge==power+1.75&&f.LastChanges==1,"several writes coalesce to the final mob ratio per tick");
+   reset();f.BossRatio=.7;w.Step(0,false,false,false);check(w.PowerGauge==11.75&&f.LastChanges==1,"separate boss-bar observer uses the same source grant");
+   f.MobRatio=.4;f.BossRatio=.6;w.Step(0,false,false,false);check(w.PowerGauge==15.25&&f.LastChanges==2,"mob and boss channels can each grant once in one observation");
+   reset();spawn(new[]{245.0});w.Enemy.HP=1;hit();check(w.Enemy.Dead&&w.PowerGauge==10&&f.LastChanges==0,"initial zero-to-zero one-shot bar preserves source no-change behavior");
+   reset();p.Boost.Active=p.Boost.Latched=true;f.MobRatio=.5;w.Step(0,false,false,false);check(Math.Abs(w.PowerGauge-(10-1.0/6))<1e-9&&f.PreviousMobRatio==.5,"suppressed boosted feedback still advances observed bar");power=w.PowerGauge;p.Boost.Active=false;w.Step(0,false,false,false);check(w.PowerGauge==power,"ending suppression does not replay an old bar change");
+   reset();p.Boost.Active=p.Boost.Latched=true;f.Set7=w.Stats.HitFeedbackSet7=true;f.MobRatio=.5;w.Step(0,false,false,false);check(Math.Abs(w.PowerGauge-(11.75-1.0/18))<1e-9,"source armor-seven exception permits feedback while boosted");
+   reset();f.HealOnChange=true;w.HP=w.Stats.MaxHP-10;f.MobRatio=.5;w.Step(0,false,false,false);check(w.HP==w.Stats.MaxHP-8,"item12 adjacent camera branch restores two HP on change");
+   reset();f.HealOnChange=true;f.MobRatio=.5;w.Step(0,false,false,false);check(w.HP==w.Stats.MaxHP+2,"camera heal retains its source one-frame over-heal ordering");w.Step(0,false,false,false);check(w.HP==w.Stats.MaxHP,"next player tick clamps the source over-heal");
+   reset();f.WeaponRw8=true;f.Rw8Count=10;f.MobRatio=.5;w.Step(0,false,false,false);check(f.Rw8Count==0,"source rw8 feedback counter wraps from ten to zero");
+   reset();w.PowerGauge=99;f.MobRatio=.5;w.Step(0,false,false,false);check(w.PowerGauge==100&&f.LastGain==1,"post-observation power cap uses source limit");
+   reset();int calls=0;w.HitFeedbackRandom01=()=>{calls++;return .25;};w.Step(0,false,false,false);check(calls==0,"no unchanged-channel random draws are consumed");f.MobRatio=.5;w.Step(0,false,false,false);check(calls==1&&w.PowerGauge==11.375,"source random variation is applied once per changed eligible channel");
+   reset();f.MobRatio=.5;w.Step(0,false,false,false);power=w.PowerGauge;w.BeginArena(new double[0]);w.Step(0,false,false,false);check(w.PowerGauge==power,"arena transition does not invent a new bar change");w.Reset();check(f.MobRatio==0&&f.PreviousMobRatio==0&&f.BossRatio==0&&f.PreviousBossRatio==0,"new-run reset clears both observed channels");
+   w.Stats.Critical=crit;w.HitFeedbackRandom01=rng;f.Boosted=false;f.CheatNumber=0;f.Set7=w.Stats.HitFeedbackSet7;f.HealOnChange=w.Stats.HitFeedbackHeal;f.WeaponRw8=w.Weapon._wpname=="rw8";w.Reset();w.ClearEnemies();return new ContactReport{passed=true,assertions=n,checks=names.ToArray(),scope="Source goblin body-pass boundaries, real left/right roll traversal and incoming strike, mob-bar write coalescing/identity independence, separate boss observation, power randomness/cap, adjacent item12/rw8 camera state and reset. No boss encounter, full rw8 attack multiplier, full Flash frame ordering or global RNG stream equivalence claimed."};
+  }
+ }
+}
+
